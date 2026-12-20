@@ -38,7 +38,7 @@ By working through the labs, you will learn to:
 
 ## Before you begin
 
-**First-time setup:** [Install Terraform 1.10+, AWS CLI v2 and configure an AWS identity](docs/SETUP.md).
+**First-time setup:** [Install Terraform 1.10+, AWS CLI v2 and configure an AWS identity](docs/SETUP.md). If you manage multiple Terraform projects, see [optional tfenv version management](docs/SETUP.md#optional-manage-terraform-versions-with-tfenv).
 
 You need:
 

@@ -57,6 +57,40 @@ terraform version
 
 Use a Fedora release supported by HashiCorp's RPM repository. Check the official installation page if your release is not supported.
 
+### Optional: manage Terraform versions with tfenv
+
+If you work on multiple Terraform projects, [tfenv](https://github.com/tfutils/tfenv) lets you install and select different Terraform CLI versions. Use it **instead of** a standalone Terraform installation if you prefer version management. On macOS, install it with Homebrew; on Linux, follow the [tfenv installation instructions](https://github.com/tfutils/tfenv#installation). If Homebrew reports a conflict with an existing Terraform installation, resolve the conflict before continuing; check which executable your shell uses.
+
+**Where to run:** Local terminal, from the cloned repository root.
+
+```bash
+# macOS only: install the Terraform version manager.
+brew install tfenv
+# Read this repository's pinned CLI version (the version used by CI).
+cat .terraform-version
+# Install the version specified in .terraform-version (1.16.3).
+tfenv install
+# List the Terraform versions available locally.
+tfenv list
+# Confirm your shell resolves Terraform through the version manager.
+command -v terraform
+# Confirm the pinned version is active before running the labs.
+terraform version
+```
+
+To inspect a different CLI version, install it and override the repository pin for a single command. For example:
+
+```bash
+# Install another CLI version supported by the configuration's declared version range.
+tfenv install 1.10.5
+# Temporarily select that version for this command only; no AWS resources change.
+TFENV_TERRAFORM_VERSION=1.10.5 terraform version
+# Confirm the repository's pinned version is active again.
+terraform version
+```
+
+The `.terraform-version` file selects the repository's tested CLI version. An exported `TFENV_TERRAFORM_VERSION` takes precedence; clear an unintended override before continuing. Other CLI versions within the declared range are not automatically validated by this repository. Test them in a fresh checkout with `init -backend=false`, `fmt -check` and `validate` before considering use. Keep the tested version for an existing deployment; do not downgrade a live state file or change the provider lock file merely to switch CLI versions. Terraform CLI and AWS provider versions are managed separately.
+
 ## 2. Install AWS CLI v2
 
 ### macOS (Homebrew)
