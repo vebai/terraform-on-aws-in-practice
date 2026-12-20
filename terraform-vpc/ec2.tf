@@ -1,3 +1,4 @@
+# Look up the latest matching Amazon-owned x86_64 Linux 2023 AMI in the configured Region.
 data "aws_ami" "amazon_linux_2023" {
   most_recent = true
   owners      = ["amazon"]
@@ -11,6 +12,7 @@ data "aws_ami" "amazon_linux_2023" {
   }
 }
 
+# Create the instance firewall inside this lab VPC.
 resource "aws_security_group" "ec2" {
   name_prefix = "${var.environment}-ec2-sg-"
   description = "Security group for EC2 instance"
@@ -21,6 +23,7 @@ resource "aws_security_group" "ec2" {
   }
 }
 
+# Permit public HTTP for the disposable lab; Chapter 12 removes/restores this rule only.
 resource "aws_vpc_security_group_ingress_rule" "http" {
   security_group_id = aws_security_group.ec2.id
   cidr_ipv4         = "0.0.0.0/0"
@@ -30,6 +33,7 @@ resource "aws_vpc_security_group_ingress_rule" "http" {
   description       = "HTTP from anywhere"
 }
 
+# Permit outbound traffic for package installation and the SSM agent in this lab.
 resource "aws_vpc_security_group_egress_rule" "all" {
   security_group_id = aws_security_group.ec2.id
   cidr_ipv4         = "0.0.0.0/0"
@@ -37,6 +41,7 @@ resource "aws_vpc_security_group_egress_rule" "all" {
   description       = "All outbound traffic"
 }
 
+# Define the trust relationship allowing the EC2 service to assume the instance role.
 data "aws_iam_policy_document" "ec2_assume_role" {
   statement {
     effect = "Allow"
@@ -47,6 +52,7 @@ data "aws_iam_policy_document" "ec2_assume_role" {
     actions = ["sts:AssumeRole"]
   }
 }
+# Create the instance role using the EC2 trust policy.
 resource "aws_iam_role" "ec2" {
   name_prefix        = "${var.environment}-ec2-role-"
   assume_role_policy = data.aws_iam_policy_document.ec2_assume_role.json
@@ -56,16 +62,20 @@ resource "aws_iam_role" "ec2" {
   }
 }
 
+# Attach AWS-managed permissions required for a basic SSM managed instance.
 resource "aws_iam_role_policy_attachment" "ssm" {
   role       = aws_iam_role.ec2.name
   policy_arn = "arn:aws:iam::aws:policy/AmazonSSMManagedInstanceCore"
 }
 
+# Make the IAM role available to EC2 through an instance profile.
 resource "aws_iam_instance_profile" "ec2" {
   name_prefix = "${var.environment}-ec2-profile-"
   role        = aws_iam_role.ec2.name
 }
 
+# Launch the web server in the public subnet with SSM credentials and IMDSv2 required.
+# User data installs Nginx, enables it for reboot, starts it and logs completion.
 resource "aws_instance" "main" {
   ami                         = data.aws_ami.amazon_linux_2023.id
   instance_type               = var.instance_type

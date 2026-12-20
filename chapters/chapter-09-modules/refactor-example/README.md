@@ -1,5 +1,7 @@
 # Network module — refactor reference
 
+**Where to run:** Local terminal or AWS CloudShell, from the repository root. This directory is a reference snapshot, not a second deployment.
+
 This directory demonstrates the **post-refactor** layout:
 
 ```text
@@ -17,7 +19,9 @@ Open `moved.tf` and confirm that the eight network resource addresses match thos
 Do a local configuration check on this snapshot without deploying it:
 
 ```bash
+# Install required providers/modules without connecting to the live state backend.
 terraform -chdir=chapters/chapter-09-modules/refactor-example init -backend=false
+# Check syntax and configuration consistency; this does not deploy AWS resources.
 terraform -chdir=chapters/chapter-09-modules/refactor-example validate
 ```
 

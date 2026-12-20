@@ -10,7 +10,7 @@ This is the companion repository for the book *Terraform on AWS in Practice: Bui
 
 **Kindle eBook:** [Amazon UK](https://www.amazon.co.uk/dp/B0HQD3ZW15) · [Amazon US](https://www.amazon.com/dp/B0HQD3ZW15) · [Amazon India](https://www.amazon.in/dp/B0HQD3ZW15)
 
-**Quick navigation:** [Getting started](#getting-started) · [Chapter index](#choose-your-starting-point) · [Repository layout](#how-the-repository-is-organised) · [CI/CD workflows](#github-actions) · [Cleanup](#cleaning-up)
+**Quick navigation:** [Getting started](#getting-started) · [Where commands run](#where-commands-run) · [Choose a backend](#choose-the-correct-state-backend) · [Chapter index](#choose-your-starting-point) · [Repository layout](#how-the-repository-is-organised) · [CI/CD workflows](#github-actions) · [Cleanup](#cleaning-up)
 
 ![The Terraform diagnostic model comparing intended configuration, Terraform state, and actual AWS infrastructure, with aligned and mismatched examples.](docs/images/terraform-diagnostic-model.svg)
 
@@ -57,10 +57,15 @@ The labs use **AWS London (`eu-west-2`)**. If you use another Region, adjust the
 **1. Clone the repository and check your tools.** Run these commands in your local terminal:
 
 ```bash
+# Download a working copy of the companion repository.
 git clone https://github.com/vebai/terraform-on-aws-in-practice.git
+# Move your shell into the cloned repository root.
 cd terraform-on-aws-in-practice
+# Show the installed Terraform version; check it meets the lab requirement.
 terraform version
+# Confirm AWS CLI v2 is installed.
 aws --version
+# Show the actual AWS caller and account; stop if they are not your lab identity.
 aws sts get-caller-identity
 ```
 
@@ -71,6 +76,18 @@ Confirm that `aws sts get-caller-identity` shows the AWS account you intend to u
 **3. Follow the chapter instructions.** Read the matching chapter in the book, then open that chapter's README below. Follow its prerequisites, run the commands from the stated directory, inspect the results and complete the cleanup instructions. You can also use the chapter READMEs as practical references when working independently.
 
 **4. Verify before making changes.** Each lab uses `terraform validate` and `terraform plan` to check what Terraform intends to do. Review the proposed resource changes before you run `apply` or `destroy`.
+
+## Where commands run
+
+All Terraform commands manage infrastructure from a **local terminal** (macOS/Linux) or an authorised **AWS CloudShell** session. Clone this repository there and stay at its root unless a guide says otherwise. The `-chdir=terraform-vpc` option tells Terraform which configuration directory to use; it does not change your shell's current directory.
+
+| Label used in the guides | Execution environment |
+|---|---|
+| Local terminal / AWS CloudShell | Git, Terraform, AWS CLI and external HTTP requests. Use the intended AWS identity and Region. |
+| Inside the EC2 instance (SSM session) | Linux service checks, local HTTP tests and logs on the managed EC2 instance. Exit the session to return to your original terminal. |
+| GitHub browser / Actions runner | Repository settings and manual workflow dispatch; workflow logs show the runner's output. |
+
+Read the comment before each command, run the block one step at a time, and compare the result with the expected evidence. Resource IDs, account IDs, timestamps and public IP addresses will vary. Stop if an identity, state, plan or resource count differs unexpectedly. A successful plan is **not** a deployment.
 
 ## Choose your starting point
 
@@ -104,13 +121,26 @@ Confirm that `aws sts get-caller-identity` shows the AWS account you intend to u
 
 **Continuing AWS lab (Chapters 4–12).** Work from `terraform-vpc/` and **use the same Terraform state throughout**. Keep the same workspace and backend as you progress. The checked-in configuration represents the cumulative lab, including subsequent refinements; earlier chapters explain the individual components. **Do not copy an earlier chapter snapshot over a deployed environment or create a second state file for the same resources.**
 
+## Choose the correct state backend
+
+The shared root already declares a partial S3 backend in [terraform-vpc/backend.tf](terraform-vpc/backend.tf). A plain `terraform init` in that root therefore needs backend settings. Choose exactly one route:
+
+- **Fresh Chapter 4/5 local-state lab:** only if you have never deployed this lab and have no existing state, temporarily comment out the entire `terraform { backend "s3" {} }` block in `terraform-vpc/backend.tf` in your local copy. Run `terraform -chdir=terraform-vpc init` and keep that local state until Chapter 6. Restore the S3 backend declaration and migrate as directed in Chapter 6. Do not commit credentials or state.
+- **Existing lab:** keep its initialised backend, key and workspace. Do not switch to local state or point at an empty state just to make a plan succeed.
+- **Start with S3 state instead:** first create and protect your own dedicated state bucket using [Chapter 6 S3 setup](chapters/chapter-06-remote-state/S3-STATE-SETUP.md), then initialise the partial backend with its settings. Skip the local-to-remote migration exercise if there is no local state to migrate.
+
+The standalone Chapter 1 bucket uses independent local state and needs none of these backend steps. The repository's [CI plan workflow](.github/workflows/terraform-plan.yml) expects the default workspace and key `terraform-vpc/terraform.tfstate`. If your existing state uses another key or workspace, preserve it and deliberately configure the workflow to match before running it.
+
 ## Safe validation before deploying
 
 For a **fresh checkout** where you only want to validate the configuration, run these commands from the repository root:
 
 ```bash
+# Install required providers/modules without connecting to the live state backend.
 terraform -chdir=terraform-vpc init -backend=false
+# Check formatting without altering the configuration.
 terraform -chdir=terraform-vpc fmt -check -recursive
+# Check syntax and configuration consistency; this does not deploy AWS resources.
 terraform -chdir=terraform-vpc validate
 ```
 
@@ -132,17 +162,24 @@ Read the error text, then check the working directory, AWS identity and Region, 
 
 ## Cleaning up
 
+**Where to run:** Local terminal / AWS CloudShell from the repository root, not an EC2 shell.
+
+
 For the continuing lab, use the **same Terraform root, workspace and backend that created the resources**. Review the proposed deletions before confirming them:
 
 ```bash
+# Display the active workspace; confirm it owns the state you intend to use.
 terraform -chdir=terraform-vpc workspace show
+# Preview all resources Terraform would delete; stop if anything is outside the lab.
 terraform -chdir=terraform-vpc plan -destroy
 # Only after reviewing every proposed deletion:
+# Delete resources managed by this state only after reviewing and confirming the destroy plan.
 terraform -chdir=terraform-vpc destroy
+# List resource addresses managed by the selected state; an empty list manages nothing.
 terraform -chdir=terraform-vpc state list
 ```
 
-A separately created S3 state bucket, retained object versions and GitHub OIDC IAM test resources may require additional cleanup. **Do not delete the state backend before removing the infrastructure it manages.** Follow the relevant chapter README for any exercise-specific checks.
+An empty state list confirms only that this state manages no resources. Check the AWS account and Region for any separately created lab resources. A separately created S3 state bucket, retained object versions and GitHub OIDC IAM test resources may require additional cleanup. **Do not delete the state backend before removing the infrastructure it manages.** Follow the relevant chapter README for any exercise-specific checks.
 
 ## Licence
 

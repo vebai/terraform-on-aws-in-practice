@@ -1,6 +1,6 @@
 # GitHub Actions — Setup and Verification
 
-`terraform.example.yml` is an optional workflow template. Configure the Region, IAM trust, role, permissions and approvals before enabling it.
+`terraform.example.yml` is an optional workflow template. The template includes an apply job. It is not an active workflow and should not be copied into `.github/workflows/` unchanged. Configure the Region, working directory, IAM trust, role, backend, permissions and approvals before enabling any adapted template.
 
 ## Tested Workflows
 
@@ -28,8 +28,7 @@ Create these repository variables:
 
 These are configuration values, not AWS access keys.
 
-The tested workflows use `eu-west-2`. Adjust the Region,
-backend key and bucket for your own environment.
+The active workflows use `eu-west-2`; the plan workflow uses key `terraform-vpc/terraform.tfstate` in the default workspace. Match the Region, workspace, backend key and bucket to your actual state before manually dispatching. Workflow shell commands run on the GitHub-hosted runner. Review the plan log: exit code 2 (changes present) can appear as a failed step; exit code 1 indicates a Terraform error.
 
 Configure GitHub OIDC in AWS with a trust policy restricted
 to the intended repository and branch. Grant the planning

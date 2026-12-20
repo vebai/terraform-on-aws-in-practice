@@ -1,3 +1,5 @@
+# Map old root addresses to the module addresses within the same state.
+# Review the plan: existing networking resources should not be destroyed and recreated.
 moved {
   from = aws_vpc.main
   to   = module.network.aws_vpc.main

@@ -2,6 +2,8 @@
 
 **Outcome:** Recognise inputs, resource references and outputs; change values without duplicating whole configurations.
 
+**Where to run:** Local terminal or AWS CloudShell, from the repository root. Do not run these commands inside an EC2 Session Manager shell.
+
 ## Starting point
 
 Work from the repository root. Open these files in `terraform-vpc/`:
@@ -15,16 +17,22 @@ A Terraform input variable is defined in `.tf` code and may be overridden on the
 
 ## Practise without deploying
 
+Use a fresh checkout for this backend-free validation. If your existing lab is already initialised, keep its backend and skip `init -backend=false`. These checks do not create resources.
+
 ```bash
+# Check formatting without altering the configuration.
 terraform -chdir=terraform-vpc fmt -check
+# Install required providers/modules without connecting to the live state backend.
 terraform -chdir=terraform-vpc init -backend=false
+# Check syntax and configuration consistency; this does not deploy AWS resources.
 terraform -chdir=terraform-vpc validate
 ```
 
 Find where the environment value is used:
 
 ```bash
-grep -RIn 'var.environment' terraform-vpc --include='*.tf'
+# Search Terraform files recursively and print matching line numbers.
+grep -RIn --include='*.tf' 'var.environment' terraform-vpc
 ```
 
 Read the results: resource names and tags should be derived from the variable instead of copied literals. Inspect other expressions such as `var.vpc_cidr` and references to resource IDs or module outputs.
@@ -32,6 +40,7 @@ Read the results: resource names and tags should be derived from the variable in
 If you have deliberately initialised the correct live backend and are using the intended AWS account, compare:
 
 ```bash
+# Read current state and AWS, then preview proposed changes; review before any apply.
 terraform -chdir=terraform-vpc plan -var='environment=dev'
 ```
 

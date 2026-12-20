@@ -1,3 +1,4 @@
+# Export applied resource values for verification and references by the calling root.
 output "instance_id" {
   description = "ID of the EC2 instance"
   value       = aws_instance.main.id

@@ -1,7 +1,9 @@
+# Read the available AZ names for the selected AWS Region.
 data "aws_availability_zones" "available" {
   state = "available"
 }
 
+# Instantiate the network module with root input values and an available AZ.
 module "network" {
   source              = "./modules/network"
   vpc_cidr            = var.vpc_cidr

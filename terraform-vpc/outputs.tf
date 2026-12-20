@@ -1,3 +1,4 @@
+# Export applied resource values for verification and references by the calling root.
 output "vpc_id" {
   value = module.network.vpc_id
 }

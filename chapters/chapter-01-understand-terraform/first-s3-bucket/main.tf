@@ -19,10 +19,12 @@ variable "bucket_name" {
   type        = string
 }
 
+# Use the configured AWS Region and the authenticated AWS credential chain.
 provider "aws" {
   region = var.aws_region
 }
 
+# Create the standalone test bucket using the reader-supplied globally unique name.
 resource "aws_s3_bucket" "example" {
   bucket = var.bucket_name
 }

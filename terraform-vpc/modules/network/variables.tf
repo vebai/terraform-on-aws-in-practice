@@ -1,3 +1,4 @@
+# Input values parameterise this configuration; review the plan before changing them.
 variable "vpc_cidr" {
   description = "CIDR block for the VPC"
   type        = string

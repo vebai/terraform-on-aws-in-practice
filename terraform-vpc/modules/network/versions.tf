@@ -1,3 +1,4 @@
+# Specify compatible Terraform/provider versions; init resolves the provider dependency.
 terraform {
   required_providers {
     aws = {

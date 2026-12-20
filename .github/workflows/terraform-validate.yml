@@ -26,10 +26,13 @@ jobs:
           terraform_version: "1.16.3"
 
       - name: Check formatting
+        # Check formatting; fail the workflow rather than rewriting files.
         run: terraform fmt -check -recursive
 
       - name: Initialise without backend
+        # Install the pinned dependencies without configuring a live backend.
         run: terraform init -backend=false -input=false
 
       - name: Validate configuration
+        # Validate Terraform configuration without AWS deployment.
         run: terraform validate -no-color

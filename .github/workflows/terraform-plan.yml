@@ -32,6 +32,7 @@ jobs:
           aws-region: eu-west-2
 
       - name: Initialise S3 backend
+        # Connect to the reader-configured S3 state bucket and matching state key.
         run: |
           terraform init -input=false \
             -backend-config="bucket=${{ vars.TF_STATE_BUCKET }}" \
@@ -41,4 +42,5 @@ jobs:
             -backend-config="use_lockfile=true"
 
       - name: Review Terraform plan
+        # Preview changes only; exit 0 = clean, 1 = error, 2 = changes present.
         run: terraform plan -input=false -no-color -lock-timeout=60s -detailed-exitcode

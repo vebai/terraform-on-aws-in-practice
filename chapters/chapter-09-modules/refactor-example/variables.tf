@@ -1,3 +1,4 @@
+# Input values parameterise this configuration; review the plan before changing them.
 variable "aws_region" {
   description = "AWS region"
   type        = string

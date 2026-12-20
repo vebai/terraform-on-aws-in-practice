@@ -13,4 +13,5 @@ jobs:
 
     steps:
       - name: Confirm approval
+        # Print evidence that the environment approval gate allowed the job to run.
         run: echo "Deployment approval gate passed. No AWS changes made."

@@ -2,6 +2,8 @@
 
 **Outcome:** Validate Terraform on each push, authenticate to AWS without saved access keys, inspect an AWS-backed plan on demand and test a human deployment approval gate.
 
+**Where to run:** Local terminal or AWS CloudShell, from the repository root, for shell commands; GitHub in your browser for repository settings and Actions. Workflow commands execute on a GitHub-hosted runner, not on the EC2 instance.
+
 ## Workflows in this repository
 
 | Workflow | Trigger | AWS access | What it does |
@@ -11,15 +13,18 @@
 | `terraform-plan.yml` | Manual | OIDC planning role + S3 backend | Reads state and proposes changes; **does not apply** |
 | `terraform-approval-test.yml` | Manual | None | Waits for the `terraform-apply` environment approval, then runs a harmless confirmation job |
 
-The active workflows live in [`.github/workflows/`](../../.github/workflows/). **There is no automatic Terraform apply workflow.**
+The active workflows live in [`.github/workflows/`](../../.github/workflows/). **There is no automatic Terraform apply workflow enabled in this repository.** The optional template `terraform.example.yml` includes an apply job for study; do not install it as an active workflow unchanged.
 
 ## Run validation first
 
-On your MacBook, check the configuration without deploying:
+In a fresh checkout on your local machine, check the configuration without deploying. If your root is already initialised for a real deployment, keep its backend and skip the backend-free init.
 
 ```bash
+# Install required providers/modules without connecting to the live state backend.
 terraform -chdir=terraform-vpc init -backend=false
+# Check formatting without altering the configuration.
 terraform -chdir=terraform-vpc fmt -check -recursive
+# Check syntax and configuration consistency; this does not deploy AWS resources.
 terraform -chdir=terraform-vpc validate
 ```
 
@@ -34,9 +39,11 @@ In **GitHub repository → Settings → Secrets and variables → Actions → Va
 
 These identifiers are configuration rather than passwords. The IAM trust policy must restrict the correct GitHub repository and intended branch/environment, with audience `sts.amazonaws.com`. Use a narrowly scoped role. Planning typically needs AWS read permissions plus S3 state-object and `.tflock` permissions; it should not have general infrastructure write permissions.
 
-The example workflows use **`eu-west-2`**. Before running them, verify the backend **bucket, state key, Region, workspace and role** all match your lab. An empty state after cleanup will make `terraform plan` propose rebuilding the environment; this is not a failure and is not a reason to run apply.
+The active AWS workflows use **`eu-west-2`**. The plan workflow initialises S3 with key `terraform-vpc/terraform.tfstate` in the default workspace, encryption and S3 locking. Before running them, verify the backend **bucket, state key, Region, workspace and role** all match your lab. If your actual key or workspace differs, adjust the workflow and review it before dispatch; never plan against the wrong state. An empty state after cleanup will make `terraform plan` propose rebuilding the environment; this is not a failure and is not a reason to run apply.
 
 With the AWS lab intentionally active, you can use **Actions → AWS OIDC Test → Run workflow** to check identity, then **Actions → Terraform Plan → Run workflow** to inspect changes. Do not trigger them against an unknown account or backend.
+
+**Expected evidence in the Actions logs:** the OIDC job prints the intended account and assumed role; the plan job prints the resources/actions proposed and never applies them. The current plan workflow uses `-detailed-exitcode`: 0 = no changes, 1 = Terraform error, 2 = a successful plan with changes. GitHub may mark code 2 as a failed step because it is non-zero; inspect the actual plan and exit code before diagnosing an infrastructure failure. The approval-test job should wait for its configured reviewer and then print the confirmation message with no AWS changes.
 
 ## Test a required reviewer without AWS writes
 
